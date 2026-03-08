@@ -1,0 +1,874 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Nexus — Ship faster, scale smarter</title>
+  <style>
+    /* ── Reset & Base ─────────────────────────────────────────── */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg:        #0f172a;
+      --surface:   #1e293b;
+      --border:    #334155;
+      --accent:    #6366f1;
+      --accent-h:  #4f46e5;
+      --accent-g:  #818cf8;
+      --text:      #f1f5f9;
+      --muted:     #94a3b8;
+      --radius:    12px;
+      --nav-h:     68px;
+    }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Inter", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+      overflow-x: hidden;
+    }
+
+    a { color: inherit; text-decoration: none; }
+    img { display: block; max-width: 100%; }
+
+    /* ── Utility ──────────────────────────────────────────────── */
+    .container { width: 100%; max-width: 1160px; margin: 0 auto; padding: 0 24px; }
+    .section    { padding: 100px 0; }
+    .section-label {
+      display: inline-block;
+      font-size: 12px;
+      font-weight: 600;
+      letter-spacing: .12em;
+      text-transform: uppercase;
+      color: var(--accent-g);
+      margin-bottom: 12px;
+    }
+    .section-title {
+      font-size: clamp(28px, 4vw, 44px);
+      font-weight: 700;
+      line-height: 1.2;
+      margin-bottom: 16px;
+    }
+    .section-sub {
+      font-size: 18px;
+      color: var(--muted);
+      max-width: 540px;
+    }
+    .section-header { text-align: center; margin-bottom: 64px; }
+    .section-header .section-sub { margin: 0 auto; }
+
+    .btn {
+      display: inline-flex; align-items: center; gap: 8px;
+      padding: 12px 24px;
+      border-radius: 8px;
+      font-size: 15px;
+      font-weight: 600;
+      cursor: pointer;
+      border: none;
+      transition: background .2s, transform .15s, box-shadow .2s;
+    }
+    .btn:active { transform: scale(.97); }
+    .btn-primary {
+      background: var(--accent);
+      color: #fff;
+    }
+    .btn-primary:hover { background: var(--accent-h); box-shadow: 0 0 24px rgba(99,102,241,.4); }
+    .btn-outline {
+      background: transparent;
+      color: var(--text);
+      border: 1px solid var(--border);
+    }
+    .btn-outline:hover { background: var(--surface); border-color: var(--accent); }
+    .btn-lg { padding: 15px 32px; font-size: 16px; }
+
+    /* ── Navbar ───────────────────────────────────────────────── */
+    .navbar {
+      position: fixed; top: 0; left: 0; right: 0;
+      height: var(--nav-h);
+      z-index: 100;
+      background: rgba(15,23,42,.85);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border-bottom: 1px solid rgba(51,65,85,.6);
+    }
+    .navbar .container {
+      height: 100%;
+      display: flex; align-items: center; justify-content: space-between;
+    }
+    .nav-logo {
+      display: flex; align-items: center; gap: 10px;
+      font-size: 20px; font-weight: 800; letter-spacing: -.02em;
+    }
+    .nav-logo svg { color: var(--accent); }
+    .nav-links {
+      display: flex; align-items: center; gap: 8px;
+      list-style: none;
+    }
+    .nav-links a {
+      padding: 8px 14px;
+      border-radius: 6px;
+      font-size: 14px;
+      color: var(--muted);
+      transition: color .2s, background .2s;
+    }
+    .nav-links a:hover { color: var(--text); background: var(--surface); }
+    .nav-cta { display: flex; align-items: center; gap: 12px; }
+    .nav-login { font-size: 14px; color: var(--muted); transition: color .2s; }
+    .nav-login:hover { color: var(--text); }
+
+    /* Hamburger */
+    .hamburger {
+      display: none;
+      flex-direction: column; gap: 5px;
+      cursor: pointer; padding: 4px; background: none; border: none;
+    }
+    .hamburger span {
+      display: block; width: 22px; height: 2px;
+      background: var(--text); border-radius: 2px;
+      transition: transform .3s, opacity .3s;
+    }
+    .hamburger.open span:nth-child(1) { transform: translateY(7px) rotate(45deg); }
+    .hamburger.open span:nth-child(2) { opacity: 0; }
+    .hamburger.open span:nth-child(3) { transform: translateY(-7px) rotate(-45deg); }
+
+    .mobile-menu {
+      display: none;
+      position: fixed; top: var(--nav-h); left: 0; right: 0;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 16px 24px 24px;
+      z-index: 99;
+    }
+    .mobile-menu.open { display: block; }
+    .mobile-menu ul { list-style: none; margin-bottom: 16px; }
+    .mobile-menu ul li a {
+      display: block; padding: 12px 0;
+      border-bottom: 1px solid var(--border);
+      font-size: 15px; color: var(--muted);
+    }
+    .mobile-menu ul li:last-child a { border: none; }
+
+    /* ── Hero ─────────────────────────────────────────────────── */
+    .hero {
+      min-height: 100vh;
+      display: flex; align-items: center;
+      padding-top: var(--nav-h);
+      position: relative;
+      overflow: hidden;
+    }
+    /* animated grid background */
+    .hero::before {
+      content: "";
+      position: absolute; inset: 0;
+      background-image:
+        linear-gradient(rgba(99,102,241,.07) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(99,102,241,.07) 1px, transparent 1px);
+      background-size: 60px 60px;
+      mask-image: radial-gradient(ellipse 80% 60% at 50% 50%, black 30%, transparent 100%);
+      -webkit-mask-image: radial-gradient(ellipse 80% 60% at 50% 50%, black 30%, transparent 100%);
+    }
+    /* glow blobs */
+    .hero::after {
+      content: "";
+      position: absolute;
+      width: 700px; height: 700px;
+      background: radial-gradient(circle, rgba(99,102,241,.18) 0%, transparent 70%);
+      top: 50%; left: 50%;
+      transform: translate(-50%, -50%);
+      pointer-events: none;
+    }
+    .hero-inner {
+      position: relative; z-index: 1;
+      text-align: center;
+      width: 100%;
+      animation: fadeUp .8s ease both;
+    }
+    .hero-badge {
+      display: inline-flex; align-items: center; gap: 8px;
+      background: rgba(99,102,241,.12);
+      border: 1px solid rgba(99,102,241,.3);
+      border-radius: 100px;
+      padding: 6px 16px;
+      font-size: 13px;
+      color: var(--accent-g);
+      margin-bottom: 28px;
+      animation: fadeUp .8s ease .1s both;
+    }
+    .hero-badge span { width: 6px; height: 6px; border-radius: 50%; background: var(--accent-g); animation: pulse 2s infinite; }
+    .hero h1 {
+      font-size: clamp(36px, 6vw, 72px);
+      font-weight: 800;
+      line-height: 1.1;
+      letter-spacing: -.03em;
+      margin-bottom: 24px;
+      animation: fadeUp .8s ease .2s both;
+    }
+    .hero h1 .gradient-text {
+      background: linear-gradient(135deg, #818cf8 0%, #c4b5fd 50%, #6366f1 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+    .hero-sub {
+      font-size: clamp(16px, 2vw, 20px);
+      color: var(--muted);
+      max-width: 580px;
+      margin: 0 auto 40px;
+      animation: fadeUp .8s ease .3s both;
+    }
+    .hero-actions {
+      display: flex; align-items: center; justify-content: center;
+      gap: 16px; flex-wrap: wrap;
+      animation: fadeUp .8s ease .4s both;
+    }
+    .hero-social-proof {
+      margin-top: 60px;
+      display: flex; align-items: center; justify-content: center;
+      gap: 16px; flex-wrap: wrap;
+      animation: fadeUp .8s ease .5s both;
+    }
+    .avatar-stack {
+      display: flex;
+    }
+    .avatar-stack .av {
+      width: 32px; height: 32px; border-radius: 50%;
+      border: 2px solid var(--bg);
+      margin-left: -8px;
+      font-size: 12px; font-weight: 700;
+      display: flex; align-items: center; justify-content: center;
+      color: #fff;
+    }
+    .avatar-stack .av:first-child { margin-left: 0; }
+    .av-1 { background: linear-gradient(135deg, #6366f1, #8b5cf6); }
+    .av-2 { background: linear-gradient(135deg, #ec4899, #f43f5e); }
+    .av-3 { background: linear-gradient(135deg, #06b6d4, #3b82f6); }
+    .av-4 { background: linear-gradient(135deg, #10b981, #059669); }
+    .hero-social-proof p { font-size: 14px; color: var(--muted); }
+    .hero-social-proof strong { color: var(--text); }
+
+    /* ── Features ─────────────────────────────────────────────── */
+    .features { background: var(--bg); }
+    .features-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 24px;
+    }
+    .feature-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 32px;
+      transition: border-color .25s, transform .25s, box-shadow .25s;
+    }
+    .feature-card:hover {
+      border-color: var(--accent);
+      transform: translateY(-4px);
+      box-shadow: 0 16px 40px rgba(99,102,241,.12);
+    }
+    .feature-icon {
+      width: 48px; height: 48px; border-radius: 10px;
+      background: rgba(99,102,241,.12);
+      display: flex; align-items: center; justify-content: center;
+      margin-bottom: 20px;
+      color: var(--accent-g);
+    }
+    .feature-card h3 { font-size: 18px; font-weight: 700; margin-bottom: 8px; }
+    .feature-card p  { font-size: 14px; color: var(--muted); line-height: 1.7; }
+
+    /* ── Testimonials ─────────────────────────────────────────── */
+    .testimonials { background: #0b1120; }
+    .testimonials-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 24px;
+    }
+    .testimonial-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 32px;
+      display: flex; flex-direction: column; gap: 20px;
+      transition: border-color .25s;
+    }
+    .testimonial-card:hover { border-color: var(--accent); }
+    .stars { display: flex; gap: 3px; color: #fbbf24; font-size: 14px; }
+    .testimonial-card blockquote {
+      font-size: 15px; line-height: 1.75;
+      color: var(--muted);
+      flex: 1;
+    }
+    .testimonial-author {
+      display: flex; align-items: center; gap: 12px;
+    }
+    .author-avatar {
+      width: 40px; height: 40px; border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      font-weight: 700; font-size: 14px; color: #fff;
+      flex-shrink: 0;
+    }
+    .author-name  { font-size: 14px; font-weight: 600; }
+    .author-role  { font-size: 12px; color: var(--muted); }
+
+    /* ── Pricing ──────────────────────────────────────────────── */
+    .pricing { background: var(--bg); }
+    .pricing-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 24px;
+      align-items: start;
+    }
+    .pricing-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 36px;
+      position: relative;
+    }
+    .pricing-card.popular {
+      border-color: var(--accent);
+      background: linear-gradient(160deg, rgba(99,102,241,.08) 0%, var(--surface) 60%);
+    }
+    .popular-badge {
+      position: absolute; top: -13px; left: 50%; transform: translateX(-50%);
+      background: var(--accent);
+      color: #fff; font-size: 12px; font-weight: 700;
+      padding: 4px 16px; border-radius: 100px;
+      letter-spacing: .05em; text-transform: uppercase;
+      white-space: nowrap;
+    }
+    .pricing-tier  { font-size: 13px; font-weight: 600; text-transform: uppercase; letter-spacing: .1em; color: var(--muted); margin-bottom: 8px; }
+    .pricing-price { display: flex; align-items: baseline; gap: 4px; margin-bottom: 4px; }
+    .pricing-price .amount { font-size: 48px; font-weight: 800; letter-spacing: -.03em; }
+    .pricing-price .currency { font-size: 22px; font-weight: 700; margin-top: 6px; color: var(--muted); }
+    .pricing-price .period  { font-size: 14px; color: var(--muted); margin-left: 2px; }
+    .pricing-desc { font-size: 14px; color: var(--muted); margin-bottom: 28px; }
+    .pricing-divider { height: 1px; background: var(--border); margin-bottom: 24px; }
+    .pricing-features { list-style: none; margin-bottom: 32px; display: flex; flex-direction: column; gap: 12px; }
+    .pricing-features li {
+      display: flex; align-items: flex-start; gap: 10px;
+      font-size: 14px; color: var(--muted);
+    }
+    .pricing-features li svg { color: var(--accent-g); flex-shrink: 0; margin-top: 2px; }
+    .pricing-features li.dim svg { color: var(--border); }
+    .pricing-features li.dim { opacity: .55; }
+
+    /* ── CTA Banner ───────────────────────────────────────────── */
+    .cta-banner {
+      background: linear-gradient(135deg, #312e81 0%, #1e1b4b 40%, #0f172a 100%);
+      border-top: 1px solid rgba(99,102,241,.2);
+      border-bottom: 1px solid rgba(99,102,241,.2);
+    }
+    .cta-inner { text-align: center; }
+    .cta-inner h2 {
+      font-size: clamp(28px, 4vw, 48px);
+      font-weight: 800; line-height: 1.2;
+      margin-bottom: 16px;
+    }
+    .cta-inner p { font-size: 18px; color: var(--muted); margin-bottom: 36px; }
+
+    /* ── Footer ───────────────────────────────────────────────── */
+    footer {
+      background: #080e1c;
+      border-top: 1px solid var(--border);
+      padding: 64px 0 40px;
+    }
+    .footer-grid {
+      display: grid;
+      grid-template-columns: 2fr 1fr 1fr 1fr 1fr;
+      gap: 40px;
+      margin-bottom: 56px;
+    }
+    .footer-brand .nav-logo { margin-bottom: 12px; font-size: 18px; }
+    .footer-brand p { font-size: 14px; color: var(--muted); max-width: 240px; line-height: 1.7; }
+    .footer-col h4 { font-size: 13px; font-weight: 700; text-transform: uppercase; letter-spacing: .08em; margin-bottom: 16px; color: var(--text); }
+    .footer-col ul { list-style: none; display: flex; flex-direction: column; gap: 10px; }
+    .footer-col ul a { font-size: 14px; color: var(--muted); transition: color .2s; }
+    .footer-col ul a:hover { color: var(--text); }
+    .footer-bottom {
+      display: flex; align-items: center; justify-content: space-between;
+      padding-top: 24px; border-top: 1px solid var(--border);
+      font-size: 13px; color: var(--muted);
+      flex-wrap: wrap; gap: 12px;
+    }
+
+    /* ── Animations ───────────────────────────────────────────── */
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(24px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      50%       { opacity: .4; }
+    }
+
+    /* ── Responsive ───────────────────────────────────────────── */
+    @media (max-width: 1024px) {
+      .features-grid       { grid-template-columns: repeat(2, 1fr); }
+      .testimonials-grid   { grid-template-columns: repeat(2, 1fr); }
+      .pricing-grid        { grid-template-columns: repeat(2, 1fr); }
+      .footer-grid         { grid-template-columns: repeat(2, 1fr); }
+      .footer-brand        { grid-column: 1 / -1; }
+    }
+
+    @media (max-width: 768px) {
+      .section { padding: 72px 0; }
+      .nav-links, .nav-cta { display: none; }
+      .hamburger { display: flex; }
+      .features-grid     { grid-template-columns: 1fr; }
+      .testimonials-grid { grid-template-columns: 1fr; }
+      .pricing-grid      { grid-template-columns: 1fr; }
+      .footer-grid       { grid-template-columns: 1fr 1fr; }
+      .footer-brand      { grid-column: 1 / -1; }
+    }
+
+    @media (max-width: 480px) {
+      .footer-grid { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- ── Navbar ──────────────────────────────────────────── -->
+  <nav class="navbar" aria-label="Main navigation">
+    <div class="container">
+      <a href="#" class="nav-logo" aria-label="Nexus home">
+        <svg width="26" height="26" viewBox="0 0 26 26" fill="none" aria-hidden="true">
+          <path d="M13 2L2 8.5V17.5L13 24L24 17.5V8.5L13 2Z" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>
+          <path d="M13 8L8 11V15L13 18L18 15V11L13 8Z" fill="currentColor"/>
+        </svg>
+        Nexus
+      </a>
+
+      <ul class="nav-links" role="list">
+        <li><a href="#features">Features</a></li>
+        <li><a href="#testimonials">Customers</a></li>
+        <li><a href="#pricing">Pricing</a></li>
+        <li><a href="#footer">Company</a></li>
+      </ul>
+
+      <div class="nav-cta">
+        <a href="#" class="nav-login">Log in</a>
+        <a href="#" class="btn btn-primary">Get started free</a>
+      </div>
+
+      <button class="hamburger" id="hamburger" aria-label="Toggle menu" aria-expanded="false" aria-controls="mobile-menu">
+        <span></span><span></span><span></span>
+      </button>
+    </div>
+  </nav>
+
+  <!-- Mobile Menu -->
+  <div class="mobile-menu" id="mobile-menu" role="dialog" aria-label="Mobile navigation">
+    <ul role="list">
+      <li><a href="#features"     onclick="closeMobile()">Features</a></li>
+      <li><a href="#testimonials" onclick="closeMobile()">Customers</a></li>
+      <li><a href="#pricing"      onclick="closeMobile()">Pricing</a></li>
+      <li><a href="#footer"       onclick="closeMobile()">Company</a></li>
+    </ul>
+    <div style="display:flex;flex-direction:column;gap:10px;">
+      <a href="#" class="btn btn-outline" style="justify-content:center;">Log in</a>
+      <a href="#" class="btn btn-primary" style="justify-content:center;">Get started free</a>
+    </div>
+  </div>
+
+  <main>
+    <!-- ── Hero ────────────────────────────────────────────── -->
+    <section class="hero" id="hero">
+      <div class="container">
+        <div class="hero-inner">
+          <div class="hero-badge">
+            <span></span>
+            New · Nexus 2.0 is now live — Read the announcement
+          </div>
+
+          <h1>
+            Ship faster.<br/>
+            Scale <span class="gradient-text">smarter</span>.<br/>
+            Build anything.
+          </h1>
+
+          <p class="hero-sub">
+            The all-in-one platform that removes infrastructure complexity so your team can focus on what matters — shipping great products.
+          </p>
+
+          <div class="hero-actions">
+            <a href="#" class="btn btn-primary btn-lg">
+              Start for free
+              <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M3 8H13M13 8L9 4M13 8L9 12" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </a>
+            <a href="#" class="btn btn-outline btn-lg">
+              <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><circle cx="8" cy="8" r="7" stroke="currentColor" stroke-width="1.5"/><path d="M6.5 5.5L11 8L6.5 10.5V5.5Z" fill="currentColor"/></svg>
+              Watch demo
+            </a>
+          </div>
+
+          <div class="hero-social-proof">
+            <div class="avatar-stack" aria-label="Customer avatars">
+              <div class="av av-1" aria-hidden="true">JK</div>
+              <div class="av av-2" aria-hidden="true">SR</div>
+              <div class="av av-3" aria-hidden="true">TM</div>
+              <div class="av av-4" aria-hidden="true">AL</div>
+            </div>
+            <p>Trusted by <strong>10,000+</strong> engineering teams worldwide</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ── Features ────────────────────────────────────────── -->
+    <section class="features section" id="features">
+      <div class="container">
+        <div class="section-header">
+          <p class="section-label">Features</p>
+          <h2 class="section-title">Everything your team needs</h2>
+          <p class="section-sub">From code to deployment, Nexus handles the hard parts so you can move at startup speed at any scale.</p>
+        </div>
+
+        <div class="features-grid">
+
+          <div class="feature-card">
+            <div class="feature-icon" aria-hidden="true">
+              <svg width="22" height="22" viewBox="0 0 22 22" fill="none"><path d="M4 6H18M4 11H14M4 16H10" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+            </div>
+            <h3>Instant Deployments</h3>
+            <p>Push to Git and your app is live in seconds. Zero-config CI/CD with automatic rollbacks and preview environments for every branch.</p>
+          </div>
+
+          <div class="feature-card">
+            <div class="feature-icon" aria-hidden="true">
+              <svg width="22" height="22" viewBox="0 0 22 22" fill="none"><rect x="3" y="3" width="7" height="7" rx="1.5" stroke="currentColor" stroke-width="2"/><rect x="12" y="3" width="7" height="7" rx="1.5" stroke="currentColor" stroke-width="2"/><rect x="3" y="12" width="7" height="7" rx="1.5" stroke="currentColor" stroke-width="2"/><rect x="12" y="12" width="7" height="7" rx="1.5" stroke="currentColor" stroke-width="2"/></svg>
+            </div>
+            <h3>Auto-scaling Infrastructure</h3>
+            <p>Your services scale to zero when idle and burst to handle millions of requests. Pay only for what you use, down to the millisecond.</p>
+          </div>
+
+          <div class="feature-card">
+            <div class="feature-icon" aria-hidden="true">
+              <svg width="22" height="22" viewBox="0 0 22 22" fill="none"><path d="M11 3L3 7V11C3 15.4 6.4 19.5 11 20.5C15.6 19.5 19 15.4 19 11V7L11 3Z" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M8 11L10 13L14 9" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </div>
+            <h3>Enterprise Security</h3>
+            <p>SOC 2 Type II certified. End-to-end encryption, SSO with SAML/OIDC, audit logs, and RBAC controls for every team size.</p>
+          </div>
+
+          <div class="feature-card">
+            <div class="feature-icon" aria-hidden="true">
+              <svg width="22" height="22" viewBox="0 0 22 22" fill="none"><circle cx="11" cy="11" r="8" stroke="currentColor" stroke-width="2"/><path d="M11 7V11L14 13" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+            </div>
+            <h3>Real-time Observability</h3>
+            <p>Live logs, distributed tracing, and custom metrics dashboards. Catch issues before users do with AI-powered anomaly detection.</p>
+          </div>
+
+          <div class="feature-card">
+            <div class="feature-icon" aria-hidden="true">
+              <svg width="22" height="22" viewBox="0 0 22 22" fill="none"><path d="M7 11C7 8.79 8.79 7 11 7C13.21 7 15 8.79 15 11C15 13.21 13.21 15 11 15" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M11 3C6.58 3 3 6.58 3 11C3 15.42 6.58 19 11 19C15.42 19 19 15.42 19 11" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+            </div>
+            <h3>Global Edge Network</h3>
+            <p>Deploy to 40+ regions worldwide. Static assets, API routes, and server-rendered pages served from the closest edge node.</p>
+          </div>
+
+          <div class="feature-card">
+            <div class="feature-icon" aria-hidden="true">
+              <svg width="22" height="22" viewBox="0 0 22 22" fill="none"><path d="M5 8H17M5 8C4 8 3 9 3 10V17C3 18 4 19 5 19H17C18 19 19 18 19 17V10C19 9 18 8 17 8M5 8V6C5 5 6 4 7 4H15C16 4 17 5 17 6V8" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+            </div>
+            <h3>Managed Databases</h3>
+            <p>Postgres, MySQL, Redis, and vector databases with automatic backups, point-in-time recovery, and read replicas in one click.</p>
+          </div>
+
+        </div>
+      </div>
+    </section>
+
+    <!-- ── Testimonials ─────────────────────────────────────── -->
+    <section class="testimonials section" id="testimonials">
+      <div class="container">
+        <div class="section-header">
+          <p class="section-label">Testimonials</p>
+          <h2 class="section-title">Loved by engineering teams</h2>
+          <p class="section-sub">See what developers and CTOs are saying about Nexus.</p>
+        </div>
+
+        <div class="testimonials-grid">
+
+          <div class="testimonial-card">
+            <div class="stars" aria-label="5 out of 5 stars">★★★★★</div>
+            <blockquote>"We cut our deployment pipeline from 45 minutes to under 3 minutes. Nexus completely changed how we ship features — our engineers actually enjoy deployments now."</blockquote>
+            <div class="testimonial-author">
+              <div class="author-avatar" style="background:linear-gradient(135deg,#6366f1,#8b5cf6)">SR</div>
+              <div>
+                <p class="author-name">Sarah Reynolds</p>
+                <p class="author-role">VP of Engineering, Orbit Labs</p>
+              </div>
+            </div>
+          </div>
+
+          <div class="testimonial-card">
+            <div class="stars" aria-label="5 out of 5 stars">★★★★★</div>
+            <blockquote>"The auto-scaling alone saved us $80k/year. We no longer over-provision for peak traffic — Nexus handles traffic spikes automatically and billing is completely transparent."</blockquote>
+            <div class="testimonial-author">
+              <div class="author-avatar" style="background:linear-gradient(135deg,#06b6d4,#3b82f6)">TM</div>
+              <div>
+                <p class="author-name">Tom Müller</p>
+                <p class="author-role">CTO, Stackwise</p>
+              </div>
+            </div>
+          </div>
+
+          <div class="testimonial-card">
+            <div class="stars" aria-label="5 out of 5 stars">★★★★★</div>
+            <blockquote>"From zero to global deployment in one afternoon. As a solo founder, Nexus gives me enterprise-grade infrastructure without needing a DevOps team. It's a game changer."</blockquote>
+            <div class="testimonial-author">
+              <div class="author-avatar" style="background:linear-gradient(135deg,#10b981,#059669)">AL</div>
+              <div>
+                <p class="author-name">Aisha Lowe</p>
+                <p class="author-role">Founder, Pulsar.app</p>
+              </div>
+            </div>
+          </div>
+
+        </div>
+      </div>
+    </section>
+
+    <!-- ── Pricing ──────────────────────────────────────────── -->
+    <section class="pricing section" id="pricing">
+      <div class="container">
+        <div class="section-header">
+          <p class="section-label">Pricing</p>
+          <h2 class="section-title">Simple, transparent pricing</h2>
+          <p class="section-sub">Start for free. Scale as you grow. No surprise bills.</p>
+        </div>
+
+        <div class="pricing-grid">
+
+          <!-- Starter -->
+          <div class="pricing-card">
+            <p class="pricing-tier">Starter</p>
+            <div class="pricing-price">
+              <span class="currency">$</span>
+              <span class="amount">0</span>
+              <span class="period">/ month</span>
+            </div>
+            <p class="pricing-desc">Perfect for side projects and experimentation.</p>
+            <div class="pricing-divider"></div>
+            <ul class="pricing-features">
+              <li>
+                <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M3 8L6.5 11.5L13 5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                3 projects
+              </li>
+              <li>
+                <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M3 8L6.5 11.5L13 5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                100 GB bandwidth / mo
+              </li>
+              <li>
+                <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M3 8L6.5 11.5L13 5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                Shared compute
+              </li>
+              <li>
+                <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M3 8L6.5 11.5L13 5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                Community support
+              </li>
+              <li class="dim">
+                <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M3 8L6.5 11.5L13 5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                Custom domains
+              </li>
+              <li class="dim">
+                <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M3 8L6.5 11.5L13 5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                Team members
+              </li>
+            </ul>
+            <a href="#" class="btn btn-outline" style="width:100%;justify-content:center;">Get started free</a>
+          </div>
+
+          <!-- Pro -->
+          <div class="pricing-card popular">
+            <div class="popular-badge">Most popular</div>
+            <p class="pricing-tier">Pro</p>
+            <div class="pricing-price">
+              <span class="currency">$</span>
+              <span class="amount">49</span>
+              <span class="period">/ month</span>
+            </div>
+            <p class="pricing-desc">For growing teams shipping production software.</p>
+            <div class="pricing-divider"></div>
+            <ul class="pricing-features">
+              <li>
+                <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M3 8L6.5 11.5L13 5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                Unlimited projects
+              </li>
+              <li>
+                <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M3 8L6.5 11.5L13 5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                1 TB bandwidth / mo
+              </li>
+              <li>
+                <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M3 8L6.5 11.5L13 5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                Dedicated compute
+              </li>
+              <li>
+                <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M3 8L6.5 11.5L13 5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                Priority email support
+              </li>
+              <li>
+                <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M3 8L6.5 11.5L13 5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                Custom domains + SSL
+              </li>
+              <li>
+                <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M3 8L6.5 11.5L13 5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                Up to 10 team members
+              </li>
+            </ul>
+            <a href="#" class="btn btn-primary" style="width:100%;justify-content:center;">Start Pro trial</a>
+          </div>
+
+          <!-- Enterprise -->
+          <div class="pricing-card">
+            <p class="pricing-tier">Enterprise</p>
+            <div class="pricing-price">
+              <span class="amount" style="font-size:40px;">Custom</span>
+            </div>
+            <p class="pricing-desc">For large teams with compliance and scale needs.</p>
+            <div class="pricing-divider"></div>
+            <ul class="pricing-features">
+              <li>
+                <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M3 8L6.5 11.5L13 5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                Everything in Pro
+              </li>
+              <li>
+                <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M3 8L6.5 11.5L13 5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                Unlimited bandwidth
+              </li>
+              <li>
+                <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M3 8L6.5 11.5L13 5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                SSO / SAML / SCIM
+              </li>
+              <li>
+                <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M3 8L6.5 11.5L13 5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                Dedicated Slack channel
+              </li>
+              <li>
+                <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M3 8L6.5 11.5L13 5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                SLA + 99.99% uptime
+              </li>
+              <li>
+                <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M3 8L6.5 11.5L13 5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                Unlimited members
+              </li>
+            </ul>
+            <a href="#" class="btn btn-outline" style="width:100%;justify-content:center;">Talk to sales</a>
+          </div>
+
+        </div>
+      </div>
+    </section>
+
+    <!-- ── CTA Banner ───────────────────────────────────────── -->
+    <section class="cta-banner section">
+      <div class="container">
+        <div class="cta-inner">
+          <h2>Ready to ship 10× faster?</h2>
+          <p>Join thousands of teams building on Nexus. Free to start, no credit card required.</p>
+          <a href="#" class="btn btn-primary btn-lg">
+            Get started for free
+            <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M3 8H13M13 8L9 4M13 8L9 12" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </a>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ── Footer ──────────────────────────────────────────────── -->
+  <footer id="footer">
+    <div class="container">
+      <div class="footer-grid">
+        <div class="footer-brand">
+          <a href="#" class="nav-logo" aria-label="Nexus home">
+            <svg width="24" height="24" viewBox="0 0 26 26" fill="none" aria-hidden="true">
+              <path d="M13 2L2 8.5V17.5L13 24L24 17.5V8.5L13 2Z" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>
+              <path d="M13 8L8 11V15L13 18L18 15V11L13 8Z" fill="currentColor"/>
+            </svg>
+            Nexus
+          </a>
+          <p>The platform that lets engineering teams focus on building, not infrastructure.</p>
+        </div>
+
+        <div class="footer-col">
+          <h4>Product</h4>
+          <ul>
+            <li><a href="#">Features</a></li>
+            <li><a href="#">Pricing</a></li>
+            <li><a href="#">Changelog</a></li>
+            <li><a href="#">Roadmap</a></li>
+            <li><a href="#">Status</a></li>
+          </ul>
+        </div>
+
+        <div class="footer-col">
+          <h4>Developers</h4>
+          <ul>
+            <li><a href="#">Documentation</a></li>
+            <li><a href="#">API Reference</a></li>
+            <li><a href="#">CLI</a></li>
+            <li><a href="#">SDKs</a></li>
+            <li><a href="#">Open Source</a></li>
+          </ul>
+        </div>
+
+        <div class="footer-col">
+          <h4>Company</h4>
+          <ul>
+            <li><a href="#">About</a></li>
+            <li><a href="#">Blog</a></li>
+            <li><a href="#">Careers</a></li>
+            <li><a href="#">Press</a></li>
+            <li><a href="#">Contact</a></li>
+          </ul>
+        </div>
+
+        <div class="footer-col">
+          <h4>Legal</h4>
+          <ul>
+            <li><a href="#">Privacy</a></li>
+            <li><a href="#">Terms</a></li>
+            <li><a href="#">Security</a></li>
+            <li><a href="#">Cookies</a></li>
+            <li><a href="#">DPA</a></li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="footer-bottom">
+        <p>© 2026 Nexus, Inc. All rights reserved.</p>
+        <p>Made with care for developers everywhere.</p>
+      </div>
+    </div>
+  </footer>
+
+  <!-- ── JS: Mobile menu toggle ─────────────────────────────── -->
+  <script>
+    const hamburger   = document.getElementById('hamburger');
+    const mobileMenu  = document.getElementById('mobile-menu');
+
+    hamburger.addEventListener('click', () => {
+      const isOpen = mobileMenu.classList.toggle('open');
+      hamburger.classList.toggle('open', isOpen);
+      hamburger.setAttribute('aria-expanded', String(isOpen));
+    });
+
+    function closeMobile() {
+      mobileMenu.classList.remove('open');
+      hamburger.classList.remove('open');
+      hamburger.setAttribute('aria-expanded', 'false');
+    }
+
+    // Close on outside click
+    document.addEventListener('click', (e) => {
+      if (!hamburger.contains(e.target) && !mobileMenu.contains(e.target)) {
+        closeMobile();
+      }
+    });
+  </script>
+
+</body>
+</html>
